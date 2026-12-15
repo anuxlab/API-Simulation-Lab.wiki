@@ -48,11 +48,11 @@ Run it: GitHub **Actions → `06-intelligent-systems.yml` → Run workflow**, or
 
 *kind:* `sim` · *variants (4):* `no_failover`, `failover_no_headroom`, `failover_headroom_+40%`, `failover_load_shed`
 
-**Hypothesis.** Naive failover moves a dead region's traffic onto survivors that have no headroom and drags them down too; capacity headroom (N+1) or shedding is what makes failover safe.
+**Hypothesis.** Counter-intuitive: naive failover without headroom is WORSE overall than no failover (survivors run at 105% load, queues grow, everything times out); headroom (+40%) or shedding rescues region-1 users while protecting the others. Metrics are taken inside the outage window so results do not depend on run length.
 
-**Expected outcome.** Counter-intuitive: naive failover without headroom is WORSE overall than no failover (survivors run at 105% load, queues grow, everything times out); headroom (+40%) or shedding rescues region-1 users while protecting the others.
+**Expected outcome.** inside the outage window: no_failover → region-1 users ≈0–25% good, others 100%; naive failover → region-1 AND survivors degrade together; headroom/shed → region-1 >85% with survivors >95%.
 
-**Primary metrics:** `r1_good_pct`, `other_good_pct`, `p99_ms`
+**Primary metrics:** `win_r1_good_pct`, `win_other_good_pct`, `win_good_pct`, `p99_ms`
 
 ## E36 — Self-healing: random instance crashes with health-check ejection, auto-restart and N+1 redundancy
 

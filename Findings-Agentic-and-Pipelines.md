@@ -1,6 +1,8 @@
 # Findings — Agentic AI & Data Pipelines (Level 8)
 
-> **Provenance.** Development run, `standard` scale, 3 seeds, all 5 experiments' checks passing. Token costs, loop probabilities and quotas are **illustrative parameters**, not measurements of any provider. Workflow 09 will commit authoritative runs.
+> **Provenance.** Re-verified against the **GitHub-runner `full` scale (10 seeds)** results of workflow 12; A04 moved materially and is updated below, others agree with the earlier development run. Token costs, loop probabilities and quotas are **illustrative parameters**, not measurements of any provider. Full tables: [[Results-Full-Scale]].
+
+![Agentic summary](images/F16_agentic.png)
 
 AI agents are *API clients with unusual properties*: they loop, fan out, retry on their own, act in parallel, and have **no natural brake** — and the APIs they call (LLMs, tools, SaaS) enforce **multi-dimensional quotas** (requests *and* tokens per minute).
 
@@ -53,16 +55,16 @@ Strict wait-all makes a step succeed with probability ≈ 0.95²⁰ ≈ 36 % (31
 
 | strategy | processed | attempts / msg | p99 | max backlog |
 |---|---|---|---|---|
-| **retry in place** (consumer pinned on the message) | **3.6 %** | 1.0 | 80.6 s | 69,479 |
-| re-queue forever | 98.7 % | **1.4** | 31.5 s | 9,792 |
-| **DLQ after 3 attempts** | 99.5 % (0.5 % parked) | 1.0 | 29.7 s | 9,135 |
-| DLQ + elastic consumers, **sized by arrival rate** | 99.5 % | 1.0 | 29.7 s | **9,135** *(identical to static)* |
-| DLQ + elastic consumers, **backlog-aware** | 99.5 % | 1.0 | **7.2 s** | **2,324** (−75 %) |
+| **retry in place** (consumer pinned on the message) | **2.0 %** | 1.0 | 328 s | 141,201 |
+| re-queue forever | 98.8 % | **1.5** | 30.5 s | 9,735 |
+| **DLQ after 3 attempts** | 99.5 % (0.5 % parked) | 1.0 | 28.7 s | 9,090 |
+| DLQ + elastic consumers, **sized by arrival rate** | 99.5 % | 1.0 | 28.7 s | **9,090** *(identical to static)* |
+| DLQ + elastic consumers, **backlog-aware** | 99.5 % | 1.0 | **6.6 s** | **2,250** (−75 %) |
 
-* **Retry-in-place stalls the whole pipeline:** ten poison messages pin all ten consumers (3.6 % processed).
-* **Re-queue forever doesn't stall but wastes 28 % of server work** on messages that can never succeed (attempts/msg 1.4) and inflates tail latency.
+* **Retry-in-place stalls the whole pipeline:** ten poison messages pin all ten consumers (2.0 % processed; backlog 141 k messages).
+* **Re-queue forever doesn't stall but wastes ~33 % of server work (1.5 attempts/message)** on messages that can never succeed (attempts/msg 1.4) and inflates tail latency.
 * **A DLQ restores flow** and parks 0.5 % for humans.
-* ⭐ **The arrival-rate autoscaler is *blind* to a degraded sink:** arrivals haven't changed (300/s), so "needed workers = rate × nominal service time" stays at 9 — the result is *bit-identical* to no autoscaler. A **backlog-aware** scaler sees the queue and cuts the backlog peak 75 % and p99 from 29.7 s to 7.2 s. *Real life:* Kafka consumer lag, SQS depth, Celery queues.
+* ⭐ **The arrival-rate autoscaler is *blind* to a degraded sink:** arrivals haven't changed (300/s), so "needed workers = rate × nominal service time" stays at 9 — the result is *bit-identical* to no autoscaler. A **backlog-aware** scaler sees the queue and cuts the backlog peak 75 % and p99 from 28.7 s to 6.6 s. *Real life:* Kafka consumer lag, SQS depth, Celery queues.
 
 ## A05 — Bulk paginated fetching under an API quota
 100,000 records; quota 50 req/s; latency 30 ms + 0.2 ms/record.

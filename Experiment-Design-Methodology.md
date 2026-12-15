@@ -22,6 +22,8 @@ Each experiment declares **what it believes** (hypothesis), **what should happen
 | Confidence intervals | Mean ± t-based 95 % CI across seeds, shown in every table |
 | Common random numbers | Arrival stream depends only on the seed → policy variants face identical traffic |
 | No averages-only reporting | p50 / p95 / p99 / **p99.9**, plus goodput, rejection, timeout, wasted work |
+| Fault experiments are measured **inside the fault window** | `win_*` metrics are independent of run length; whole-run means are diluted at `full` scale (E26/E35/S07 checks failed on GitHub for exactly this reason — [[Validation-Report-Run-2]]) |
+| Match the generator's arrival process | Poisson vs evenly-spaced vs phase-locked arrivals shed 0 %, 0 % and 43 % at the same mean rate (X03); the digital twin takes the arrival process from the measurement file |
 | Infinite results are data | `recovery_s = ∞` means *metastable* (never recovered), reported as "∞ (never)" |
 | Heavy tails need more seeds | Pareto α=1.8 has infinite variance: CI of ±25 % at 10 seeds (E05/E06) |
 

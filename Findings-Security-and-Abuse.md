@@ -1,29 +1,30 @@
 # Findings — Security & Abuse (Level 7 + real probe)
 
-> **Provenance.** Simulation results: development run, `standard` scale, 3 seeds (all 45 L7+L8 checks passing). Probe results: run locally against the mock API; workflow 08 will commit the GitHub-runner version. All scenarios are **defensive** and run against simulated or local-mock services only — see [[Security-Ethics-and-Safe-Use]].
+> **Provenance.** Simulation tables were re-verified against the **GitHub-runner `full` scale (10 seeds)** results of workflow 12; values that moved materially are updated below, the rest agree with the earlier development run within ±8 points. Probe results are from the GitHub runner (workflow 08): **vulnerable mode 7/8 weaknesses found, secure mode 0/8.** All scenarios are **defensive** and run against simulated or local-mock services only — see [[Security-Ethics-and-Safe-Use]]; full tables: [[Results-Full-Scale]].
+
+![Security summary](images/F15_security.png)
 
 The theme: **a defence is only good if legitimate users survive it.** Every table reports *legitimate-user success* next to attacker suppression.
 
 ---
 
-## S01 — Credential stuffing on `/login`
-Login = 100 ms hashing × 8 workers (80 rps). Legit users: 30 rps (8 % typos, 100 trusted IPs). Botnet: 300 rps across 400 IPs (0.75 rps/IP), 0.3 % hit rate. Run 150 s.
+## S01 — Credential stuffing on `/login` **[GH, 10 seeds, 360 s]**
+Login = 100 ms hashing × 8 workers (80 rps). Legit users: 30 rps (8 % typos, 100 trusted IPs). Botnet: 300 rps across 400 IPs (0.75 rps/IP), 0.3 % hit rate.
 
-| defence | legit success | bot attempts admitted/s | bot attempts *verified*/s | accounts compromised | legit users locked out |
+| defence | legit success | bot attempts admitted/s | bot attempts *verified*/s | accounts compromised | legit logins rejected by lockout |
 |---|---|---|---|---|---|
-| none | 23.9 % | 300 | 72.7 | 40.7 | 0 % |
-| per-IP limit 1 rps | 24.5 % | **293** | 72.5 | 42.0 | 0 % |
-| account lockout (5 fails → 60 s) | **14.4 %** | 80 | 43.0 | 26.3 | **73.1 %** |
-| global limit 90 rps | 24.3 % | 82 | 72.6 | 42.7 | 0 % |
-| **layered** (IP reputation + per-IP bucket + *soft* lockout that spares trusted devices) | **87.4 %** | 44 | 21.6 | **13.0** | 0 % |
+| none | 24.3 % | 300 | 72.7 | 78.0 ± 5.1 | 0 % |
+| per-IP limit 1 rps | 24.8 % | **292** | 72.5 | 79.0 ± 5.5 | 0 % |
+| account lockout (5 fails → 60 s) | **14.8 %** | 80 | 44.7 | 48.7 ± 4.1 | **77.1 %** |
+| global limit 90 rps | 24.3 % | 82 | 72.7 | 78.4 ± 5.4 | 0 % |
+| **layered** (IP reputation + per-IP bucket + *soft* lockout sparing trusted devices) | **93.9 %** | 44 | 10.8 | **11.4 ± 2.4** | 0 % |
 
-Lessons:
-* **Per-IP limits are bypassed** by a botnet that stays under the per-IP rate (293 of 300 rps admitted).
-* **Lockout is a denial-of-service vector:** the attacker locks *everyone's* account; **73 % of legitimate login attempts are rejected** and legit success *falls* to 14 %.
+* **Per-IP limits are bypassed** by a botnet that stays under the per-IP rate (292 of 300 rps admitted).
+* **Lockout is a denial-of-service vector:** **77 % of legitimate login attempts are rejected** and legit success *falls* to 15 %.
 * A **global limit** throttles the bots but equally starves legitimate users (24 %).
-* **Layered** defence (reputation after ~20 attempts at > 90 % failure; lockout that applies only to untrusted sources) gives the best legit success (87 %) **and** the fewest compromises (13, i.e. 3.1× fewer than none).
+* **Layered** defence gives the best legit success (94 %) **and** 6.8× fewer compromises (11 vs 78).
 
-*Measurement note:* the first implementation counted *admitted* attempts as "processed", over-stating the undefended compromise count 4× (177.7). We now count only attempts the login service actually completed — a small example of why accounting points matter.
+*Measurement note:* an early implementation counted *admitted* attempts as "processed", over-stating the undefended compromise count 4×. We now count only attempts the login service actually completed.
 
 ## S02 — Algorithmic-complexity DoS (expensive GraphQL-style queries)
 20 legit clients × 20 rps (cost 1) + one attacker at **8 rps × cost 40** — 2 % of requests but **44 % of the load**; capacity 500 cost-units/s.
@@ -42,11 +43,11 @@ The attacker is *under* the request limit by 3× — invisible to rate counting.
 
 | defence | legit success | slot utilisation |
 |---|---|---|
-| none | **10.7 %** | 95 % |
-| read timeout 5 s | 100 % | 49 % |
+| none | **6.0 %** | 98 % |
+| read timeout 5 s | 100 % | 50 % |
 | read timeout 1 s | 100 % | 11 % |
-| per-IP connection cap 5 | 100 % | 69 % |
-| event-driven front-end (10 k slots) | 100 % | 4.5 % |
+| per-IP connection cap 5 | 100 % | 70 % |
+| event-driven front-end (10 k slots) | 100 % | 5 % |
 
 Twenty cheap, slow connections per second starve a blocking server; **any** of four standard mitigations removes the problem. The cheapest is a short header/body read timeout.
 
@@ -90,9 +91,9 @@ IdP becomes 50× slower for 60 s; 5 % of traffic carries invalid tokens.
 
 | policy | legit availability | unauthorised requests accepted | p99 (ms) |
 |---|---|---|---|
-| fail-closed | **61.3 %** | 0 | 52 |
-| fail-open | 100 % | **1,075** | 104 |
-| **local signed-token verification (cached keys)** | **100 %** | 54 (revoked-token lag) | **5** |
+| fail-closed | **0 % inside the incident window** (80.7 % whole run, diluted) | 0 | 51 |
+| fail-open | 100 % | **1,056** | 104 |
+| **local signed-token verification (cached keys)** | **100 %** | 110 (revoked-token lag) | **5** |
 
 The false choice between "secure but down" and "up but open" dissolves with **local verification of signed tokens** — at the price of revocation lag, which you tune with short token lifetimes.
 

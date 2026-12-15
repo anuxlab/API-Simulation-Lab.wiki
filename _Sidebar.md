@@ -1,6 +1,13 @@
 **API Chaos Lab**
 
 * [[Home]]
+* [[Visual-Gallery]]
+* [[Case-Studies]]
+* [[Design-Patterns]]
+* [[Scaling-Economics-and-Research-Problems]]
+
+**Foundations**
+
 * [[Goals-and-Objectives]]
 * [[Architecture]]
 * [[Experiment-Design-Methodology]]
@@ -10,6 +17,8 @@
 **Evidence**
 
 * [[Validation-Report-Run-1]]
+* [[Validation-Report-Run-2]]
+* [[Results-Full-Scale]]
 * [[Findings-Level-1-2]]
 * [[Findings-Level-3-4]]
 * [[Findings-Level-5-6]]
@@ -24,10 +33,9 @@
 
 **Catalogue**
 
-* [[Experiments-Level-1]] · [[Experiments-Level-2]]
-* [[Experiments-Level-3]] · [[Experiments-Level-4]]
-* [[Experiments-Level-5]] · [[Experiments-Level-6]]
-* [[Experiments-Level-7]] · [[Experiments-Level-8]]
+* [[Experiments-Level-1]] · [[Experiments-Level-2]] · [[Experiments-Level-3]]
+* [[Experiments-Level-4]] · [[Experiments-Level-5]] · [[Experiments-Level-6]]
+* [[Experiments-Level-7]] · [[Experiments-Level-8]] · [[Experiments-Level-9]]
 
 **Project**
 

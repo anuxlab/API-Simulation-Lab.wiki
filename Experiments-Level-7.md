@@ -82,5 +82,5 @@ Run it: GitHub **Actions → `07-security-abuse-simulation.yml` → Run workflow
 
 **Expected outcome.** fail_closed: legit availability collapses during the IdP incident; fail_open: unauthorised requests accepted; local_jwt: ≈100% availability and only revoked-token leakage.
 
-**Primary metrics:** `legit_ok_pct`, `unauthorised_accepted`, `p99_ms`
+**Primary metrics:** `win_ok_pct`, `legit_ok_pct`, `unauthorised_accepted`, `p99_ms`
 

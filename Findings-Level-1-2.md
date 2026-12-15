@@ -8,6 +8,8 @@
 
 ### F1.1 Latency is a hockey stick, and the stick starts earlier than people think (E03)
 
+![Hockey stick](images/F01_hockey_stick.png)
+
 | ρ (utilisation) | mean (ms) | p99 (ms) | good % | what it means in practice |
 |---|---|---|---|---|
 | 0.5 | 20.2 | 92 | 100 | everything is fine |
@@ -37,6 +39,8 @@
 
 ### F1.3 Open vs closed loop: the dashboard that lies (X01)
 
+![Open vs closed](images/F05_open_vs_closed.png)
+
 | generator | throughput | p99 | max queue | good % |
 |---|---|---|---|---|
 | open loop, 750 rps | 500.6 rps | **78,986 ms** | 59,909 | 0.4 % |
@@ -55,6 +59,8 @@ For 1,000 simultaneous requests with 200 workers the finish time is **0.20 s, tw
 ## Level 2 — Overload and queue management
 
 ### F2.1 A 6-second spike can cost 38 seconds of outage (E07)
+
+![Spike recovery](images/F02_spike_recovery.png)
 
 Spike 100 → 3,000 rps for 6 s on a 500 rps service; clients time out after 1 s.
 
@@ -83,6 +89,8 @@ Throughput is ≈ 500 in all three. Only goodput — *useful* work — reveals t
 
 ### F2.3 The bufferbloat cliff is Little's law (E09)
 
+![Bufferbloat cliff](images/F03_bufferbloat_cliff.png)
+
 Sustained 1.3× overload, client timeout 2 s:
 
 | queue cap | good % | p99 (ms) | timeouts % | rejected % |
@@ -101,6 +109,8 @@ Sustained 1.3× overload, client timeout 2 s:
 **Real-life use:** sizing nginx `listen` backlogs, thread-pool queues, Kafka consumer buffers, SQS visibility timeouts: **max useful queue ≈ timeout × throughput**, and in practice a fraction of that.
 
 ### F2.4 The queue discipline decides *who* suffers (E10)
+
+![Queue discipline](images/F04_queue_discipline.png)
 
 1.5× overload, classes: critical 10 %, normal 60 %, batch 30 %; timeout 1 s:
 

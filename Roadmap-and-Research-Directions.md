@@ -4,11 +4,11 @@
 
 | Pillar | Status |
 |---|---|
-| Engine + metrics + runner | ✅ validated vs theory (0.2–1.5 %) |
-| Levels 1–2 | ✅ executed at `full` scale on GitHub (31/31 → 40 checks after audit) |
-| Levels 3–8 (35 experiments) | ✅ implemented, checks pass in development runs; ⏳ first GitHub execution pending |
-| Hybrid bench (mock API, k6, Locust, stdlib, probe) | ✅ stdlib + probe verified locally; ⏳ k6/Locust legs pending first Actions run |
-| Scale benchmark | ✅ 1 M requests in ~9 s locally; ⏳ 10 M on runner |
+| Engine + metrics + runner | ✅ validated vs theory on GitHub (0.2–1.5 %); 10 M requests in 116 s |
+| Levels 1–8 (49 experiments) | ✅ executed on GitHub at `full` scale, 10 seeds: 150/153 checks (3 failures = fault-window dilution, fixed) |
+| E21 with 30 seeds | ✅ metastable failure in 30/30 seeds for 4 retry policies |
+| Hybrid bench (mock API, stdlib, k6, probe) | ✅ executed on GitHub; Locust diverges (generator burstiness) — de-synchronised version pending re-run |
+| New: X03 (burstiness), E37 (scaling/USL/cost), workflow 14, case studies, patterns, gallery | ✅ implemented and validated locally; ⏳ first GitHub execution pending |
 
 ## Near-term
 * **First GitHub runs of workflows 03–13**; fold measured wall times and `full`-scale tables into the findings pages.

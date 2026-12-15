@@ -76,3 +76,15 @@ Run it: GitHub **Actions → `01-fundamentals.yml` → Run workflow**, or locall
 
 **Primary metrics:** `p99_ms`, `good_pct`, `max_queue`
 
+## X03 — Arrival burstiness at EQUAL mean rate: evenly spaced (k6) vs Poisson vs phase-locked users (Locust-like)
+
+*kind:* `sim` · *variants (6):* `constant_evenly_spaced`, `poisson`, `phase_locked_window_1.0s`, `phase_locked_window_0.5s`, `phase_locked_window_0.25s`, `phase_locked_window_0.1s`
+
+**Hypothesis.** With a bounded queue, shedding is driven by the *shape* of arrivals, not only their mean: evenly spaced arrivals never overflow a queue that Poisson arrivals occasionally do, and phase-locked virtual users — N requests landing in a short window every second — overflow it massively, at exactly the same average rate.
+
+**Expected outcome.** at 300 rps on 8 workers × 20 ms (capacity 400) with a 64-slot queue: constant ≈ 0 % shed < Poisson (small) < clustered(window 0.25 s) ≈ 40 %; shedding falls monotonically as the clustering window widens to 1 s (evenly spread).
+
+**Design / assumptions.** Server = the real mock API's capacity model (E34): 8 workers, Exp(20 ms), 64-slot queue. Mean offered rate 300 rps in every variant.
+
+**Primary metrics:** `rejected_pct`, `p99_ms`, `ok_rps`
+

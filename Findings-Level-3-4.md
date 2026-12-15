@@ -1,12 +1,14 @@
 # Findings — Levels 3 & 4 (Distributed Architecture, Resilience & Chaos)
 
-> **Provenance.** Development run at `standard` scale, **3 seeds**, 1-vCPU sandbox (all hypothesis checks passing). These are *not yet* the GitHub-runner numbers: workflows 03 and 04 will commit the authoritative `full`-scale versions under `results/`. Shapes and ratios should reproduce; exact digits will move within the CIs.
+> **Provenance.** Tables marked **[GH]** are the authoritative **GitHub-runner, `full` scale, 10-seed** results (workflow 12; E21 also with 30 seeds from workflow 13). Unmarked tables come from an earlier development run (3 seeds); their *orderings and mechanisms* were reproduced on GitHub, but absolute whole-run percentages shift with run length — see [[Results-Full-Scale]] and [[Validation-Report-Run-2]] for every experiment's authoritative table.
 
 ---
 
 ## Level 3 — Distributed architecture
 
 ### F3.1 Load balancing: state-aware beats oblivious by 2× on the tail (E13)
+
+![LB and fan-out](images/F10_lb_and_fanout.png)
 4 identical replicas, lognormal(cv = 2) service times, ρ = 0.85.
 
 | algorithm | p50 (ms) | p99 (ms) | good % |
@@ -34,6 +36,8 @@ Instances with 2/4/8/16 workers at 80 % of fleet capacity: **round-robin 50.2 % 
 Every leaf is healthy (lognormal, mean 10 ms) yet p99 grows 3.8× from N = 1 to N = 50. **Hedging the slow calls cut p99 by 65 % (199 → 69 ms) for +6 % extra calls** — the "Tail at Scale" result reproduced. *Real life:* search/aggregation services, agent tool fan-out ([[Findings-Agentic-and-Pipelines]] A03), GraphQL resolvers.
 
 ### F3.4 More replicas, same throughput (shared database) (E16)
+
+![DB, cache, pool](images/F11_db_cache_pool.png)
 
 | app replicas | ok rps | rejected % |
 |---|---|---|
@@ -101,53 +105,65 @@ Throughput rises while workers hide I/O wait, peaks near 64, then **falls 19 %**
 
 At 105 % load with a 500 ms timeout: **no deadline propagation 9.8 % good (goodput 52 rps)** vs **deadline propagation 73.0 % (384 rps)** — a 7.4× rescue by simply not doing work nobody is waiting for. At 85 % load, deadline propagation barely matters (zombies come from *mid-service* tails, which dropping at dequeue cannot prevent).
 
-### F4.3 ⭐ Retry amplification and metastable failure (E21 — the headline)
-30-second capacity dip (500 → 250 rps) at 80 % load; naive server (unbounded queue, no deadlines); clients time out at 500 ms.
+### F4.3 ⭐ Retry amplification and metastable failure (E21 — the headline) **[GH]**
+30-second capacity dip (500 → 250 rps) at 80 % load; naive server (unbounded queue, no deadlines); clients time out at 500 ms. 10 seeds (workflow 12) and **30 seeds** (workflow 13) agree.
 
-| client policy | attempts / request | peak attempts (rps) | recovery after dip | good % |
-|---|---|---|---|---|
-| **no retries** | 1.0 | 454 | **42.7 s** | 70.0 |
-| immediate ×3 | 3.7 | 1,734 | **∞ (never)** | 8.7 |
-| fixed 100 ms ×3 | 3.7 | 1,733 | **∞** | 8.7 |
-| exponential backoff ×4 | 4.6 | 2,128 | **∞** | 8.7 |
-| exp. backoff + **full jitter** ×4 | 4.6 | 2,137 | **∞** | 8.7 |
-| backoff+jitter + **retry budget 10 %** | 1.1 | 506 | 97.0 s | 48.1 |
-| backoff+jitter + budget + **circuit breaker** | **0.9** | 451 | **0.7 s** | **89.5** |
+![Retry storm: attempts reaching the server](images/F06a_retry_attempts.png)
+![Retry storm: goodput never recovers](images/F06b_retry_goodput.png)
+![Recovery and amplification summary](images/F06c_retry_summary.png)
+
+| client policy | attempts / request | peak attempts (rps) | recovery after dip (10 seeds) | recovery (30 seeds) | good % (whole run) |
+|---|---|---|---|---|---|
+| **no retries** | 1.0 | 465 | **42.3 ± 2.2 s** | 42.1 ± 1.0 s | 85.1 |
+| immediate ×3 | 3.9 | 1,757 | **∞ (10/10)** | **∞ (30/30)** | 4.3 |
+| fixed 100 ms ×3 | 3.9 | 1,749 | **∞** | **∞ (30/30)** | 4.3 |
+| exponential backoff ×4 | 4.8 | 2,146 | **∞** | **∞ (30/30)** | 4.3 |
+| exp. backoff + **full jitter** ×4 | 4.8 | 2,157 | **∞** | **∞ (30/30)** | 4.3 |
+| backoff+jitter + **retry budget 10 %** | 1.0 | 503 | 95.0 ± 4.2 s | 92.5 ± 2.1 s | 74.5 |
+| backoff+jitter + budget + **circuit breaker** | **1.0** | 465 | **0.7 ± 0.5 s** | **0.5 ± 0.24 s** | **94.8** |
 
 What this shows:
-1. **Every unbudgeted retry policy turned a 30 s dip into a permanent outage** — the system stays overloaded *after the trigger is gone* (metastable failure). Backoff and jitter *alone do not fix it*: they spread retries in time but the aggregate load is the same 4.6×.
-2. **Retries without a budget are worse than no retries** (∞ vs 42.7 s).
-3. A **budget alone** caps amplification (1.1×) but still recovers more slowly than no retries (97 s vs 43 s) — its 10 % retry traffic is still wasted work on a saturated server.
-4. The **breaker is what makes recovery fast**: it stops sending, which sheds load from the server, letting the backlog drain. Result: recovery in **0.7 s** and *better* goodput than doing nothing (89.5 % vs 70 %). `attempts_per_req < 1` because breaker-rejected requests make no attempt at all.
+1. **Every unbudgeted retry policy turned a 30 s dip into a permanent outage in 30 of 30 seeds** — the system stays overloaded *after the trigger is gone* (metastable failure). Backoff and jitter *alone do not fix it*: they spread retries in time but the aggregate load is the same 4.8×.
+2. **Retries without a budget are worse than no retries** (∞ vs 42 s).
+3. A **budget alone** caps amplification (1.0×) but still recovers more slowly than doing nothing (≈93 s vs 42 s): its retries are still wasted work on a saturated server.
+4. The **breaker is what makes recovery fast**: it stops sending, which sheds load from the server so the backlog drains: recovery in **0.5 s** and *better* goodput than no retries (94.8 % vs 85.1 %).
 
-### F4.4 Circuit breakers: protection vs recovery speed (E22)
+*Real-world echo:* AWS's December 2021 us-east-1 event and Google Cloud's June 2025 incident both involved clients that did not back off adequately — see [[Case-Studies]].
+
+### F4.4 Circuit breakers: protection vs recovery speed (E22) **[GH]**
 30 s hard outage, then cold-start at 60 % capacity for 10 s:
 
-| client | calls reaching the dead backend | failure latency (p50) | recovery | good % |
+![Circuit breaker effect](images/F07_circuit_breaker.png)
+
+| client | calls reaching the dead backend | failure latency (p50) | recovery | good % (whole run) |
 |---|---|---|---|---|
-| retries, no breaker | **35,820** | 168 ms | 2 s | 78.1 |
-| breaker, open 1 s | 68 | **0 ms** | 0 s | 80.7 |
-| breaker, open 5 s | 34 | 0 ms | 3 s | 77.2 |
-| breaker, open 30 s | 27 | 0 ms | **21 s** | 66.3 |
+| retries, no breaker | **35,758** | 167 ms | 1.9 ± 0.2 s | 89.2 |
+| breaker, open 1 s | 67 | **0 ms** | 0.0 s | 90.4 |
+| breaker, open 5 s | 33 | 0 ms | 3.4 ± 0.4 s | 88.6 |
+| breaker, open 30 s | 26 | 0 ms | **21.5 ± 0.4 s** | 83.2 |
 
-A breaker reduces traffic to the failing dependency by **~500–1,000×** and fails in 0 ms instead of 168 ms. The open window is a dial: 30 s keeps the breaker open **21 s after the backend is healthy** (recovery penalty); 1 s probes quickly at the cost of ~2× more calls.
+A breaker cuts traffic to the failing dependency by **~500–1,400×** and fails in 0 ms instead of 167 ms. The open window is a dial: 30 s keeps the breaker open **21 s after the backend is healthy**; 1 s probes quickly at ~2× the calls.
 
-### F4.5 Cascading failure: layers multiply, worker pools protect (E23)
+### F4.5 Cascading failure: layers multiply, worker pools protect (E23) **[GH]**
 gateway → A (40 workers) → B (database); B slows to 40 % for 30 s.
 
-| configuration | attempts/request (into A) | recovery | good % |
-|---|---|---|---|
-| retries at both layers (immediate) | 3.7 | **∞** | 8.4 |
-| no inner retry, outer retries kept | 3.7 | **∞** | 8.4 |
-| backoff + budget at both layers | 1.04 | 60.7 s | 63.0 |
-| **breaker at A + budget** | 1.01 | **2.0 s** | **86.9** |
-| **shed at A** + short timeouts | 1.3 | 3.3 s | 86.0 |
+![Cascade containment](images/F08_cascade_containment.png)
 
-* Baseline and "no inner retry" are indistinguishable: the **outer** retry layer (3.7× into an unbounded queue) dominates the collapse; inner retries are second-order.
-* A's **finite worker pool is an implicit bulkhead**: B's load multiplier stays ≈ 1.3× because at most 40 calls can be in flight. (With a generous 1 s inner timeout, inner retries never even fire — documented in the experiment.)
+| configuration | attempts/request (into A) | recovery | good % (whole run) |
+|---|---|---|---|
+| retries at both layers (immediate) | 3.85 | **∞** | 4.2 |
+| no inner retry, outer retries kept | 3.85 | **∞** | 4.2 |
+| backoff + budget at both layers | 1.02 | 60.0 ± 1.2 s | 81.7 |
+| **breaker at A + budget** | 1.01 | **1.9 ± 0.2 s** | **93.5** |
+| **shed at A** + short timeouts | 1.16 | 3.5 ± 0.4 s | 93.0 |
+
+* Baseline and "no inner retry" are *identical*: the **outer** retry layer (3.85× into an unbounded queue) dominates; inner retries are second-order.
+* A's **finite worker pool is an implicit bulkhead**: at most 40 calls can be in flight to B, so B's queue stays short (and with a generous inner timeout, inner retries never fire).
 * Containment = **breaker + budget** or **shedding at the middle tier**.
 
 ### F4.6 Recovery time is arithmetic: backlog ÷ spare capacity (E24)
+
+![Drain time](images/F12_drain_time.png)
 Consumers down 30 s, then restored:
 
 | ρ | backlog at restore | drain time (sim) | theory λT/(μ−λ) |

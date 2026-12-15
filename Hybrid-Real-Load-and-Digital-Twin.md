@@ -18,7 +18,7 @@ It runs in two modes: **`--secure 0`** (deliberately vulnerable, exists only so 
 
 | Tool | Model | Script | Notes |
 |---|---|---|---|
-| **stdlib generator** | open loop, Poisson arrivals, latency from *intended* start | `loadgen/http_load.py` | zero dependencies; **validated** (below) |
+| **stdlib generator** | open loop, Poisson arrivals, latency from *intended* start | `loadgen/http_load.py` | zero dependencies; **validated on GitHub** (below) |
 | **k6** | `constant-arrival-rate` executor (open model) | `loadgen/k6_script.js` | installed in the workflow by `grafana/setup-k6-action`; summary parsed from `--summary-export` |
 | **Locust** | `constant_throughput` users | `loadgen/locustfile.py` | `pip install locust`; parsed from `--csv` stats |
 
@@ -41,20 +41,47 @@ For each measured rate the simulator runs the same system (8 workers, Exp(20 ms)
 
 Acceptance (encoded as checks): median |p50 error| ≤ 35 % below 85 % utilisation; throughput error ≤ 12 % everywhere.
 
-## 4. First measured result (local, stdlib generator, 6 s per step)
+## 4. Measured on GitHub runners (workflow 10)
 
-| offered rps | meas p50 | sim p50 | err % | meas p95 | sim p95 | err % | meas ok rps | sim ok rps | err % |
-|---|---|---|---|---|---|---|---|---|---|
-| 20 | 17.8 | 15.7 | −11.5 | 68.6 | 63.0 | −8.1 | 20.3 | 20.1 | −1.0 |
-| 200 | 15.3 | 16.1 | +5.2 | 62.5 | 62.8 | +0.4 | 196.5 | 200.3 | +2.0 |
-| 360 | 29.9 | 33.0 | +10.4 | 104.4 | 102.1 | −2.2 | 360.2 | 360.0 | 0.0 |
-| **600 (saturated)** | 173.5 | 173.7 | **+0.1** | 236.3 | 227.7 | −3.6 | 407.2 | 399.1 | −2.0 |
+Sweep 20 → 600 rps, 20 s per step, 8 workers × Exp(20 ms), queue 64 (capacity ≈ 400 rps). The twin is calibrated **only** at the lowest load.
 
-* Throughput predicted within **2 %** at every point, including saturation (real server: 407 rps; theory: 400).
-* p50 within **11.5 %**, p95 within **8.1 %**; at saturation p50 within **0.1 %**.
-* The real server shed **31.7 %** of the 600 rps as 503s — the simulator's bounded queue predicted the same capacity ceiling.
+![Digital twin vs real](images/F17_digital_twin.png)
 
-> **Caveat (be honest about the evidence).** This is one tool, short steps (6 s), a local 1-vCPU sandbox, one calibration. It demonstrates the method works; the *authoritative* evidence will be the committed output of workflow 10 on GitHub runners with 20 s steps and three tools. Treat the table above as a smoke-level validation.
+**stdlib generator (Poisson arrivals) vs twin**
+
+| offered rps | util | measured p50 | twin p50 | err % | measured p95 | twin p95 | err % | measured ok rps | twin ok rps | shed meas / twin % |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 20 | 0.05 | 15.4 | 15.4 | -0.4 | 63.7 | 62.7 | -1.5 | 20.6 | 20.1 | 0.0 / 0.0 |
+| 100 | 0.25 | 14.1 | 15.4 | +8.5 | 62.1 | 61.5 | -1.0 | 99.4 | 100.6 | 0.0 / 0.0 |
+| 200 | 0.50 | 15.0 | 15.7 | +4.7 | 60.5 | 62.4 | +3.2 | 199.3 | 200.3 | 0.0 / 0.0 |
+| 300 | 0.75 | 16.5 | 19.4 | +17.7 | 63.6 | 67.7 | +6.4 | 298.8 | 299.7 | 0.0 / 0.0 |
+| 360 | 0.90 | 27.2 | 32.6 | +20.0 | 82.0 | 101.7 | +24.1 | 357.6 | 360.0 | 0.0 / 0.0 |
+| 400 | 1.00 | 95.4 | 97.7 | +2.4 | 179.1 | 189.7 | +5.9 | 395.8 | 393.2 | 0.8 / 1.6 |
+| 460 | 1.15 | 158.2 | 163.4 | +3.3 | 224.7 | 219.4 | -2.4 | 403.9 | 399.0 | 12.1 / 13.0 |
+| 600 | 1.50 | 171.8 | 173.3 | +0.9 | 228.6 | 227.3 | -0.6 | 404.4 | 399.1 | 32.5 / 33.4 |
+
+**k6 `constant-arrival-rate` (evenly spaced arrivals) vs arrival-aware twin**
+
+| offered rps | util | measured p50 | twin p50 | err % | measured p95 | twin p95 | err % | measured ok rps | twin ok rps | shed meas / twin % |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 20 | 0.05 | 14.7 | 14.4 | -1.7 | 60.4 | 62.0 | +2.6 | 20.1 | 20.0 | 0.0 / 0.0 |
+| 100 | 0.25 | 13.9 | 14.4 | +3.9 | 60.1 | 60.5 | +0.8 | 100.0 | 100.0 | 0.0 / 0.0 |
+| 200 | 0.50 | 14.0 | 14.5 | +3.5 | 61.0 | 61.3 | +0.5 | 200.1 | 199.9 | 0.0 / 0.0 |
+| 300 | 0.75 | 15.4 | 15.7 | +2.1 | 62.4 | 62.0 | -0.7 | 300.1 | 299.9 | 0.0 / 0.0 |
+| 360 | 0.90 | 20.2 | 22.3 | +10.3 | 67.3 | 73.1 | +8.6 | 360.1 | 359.9 | 0.0 / 0.0 |
+| 400 | 1.00 | 106.3 | 96.8 | -8.9 | 193.8 | 186.7 | -3.7 | 396.4 | 396.3 | 0.9 / 0.7 |
+| 460 | 1.15 | 164.2 | 169.0 | +2.9 | 224.1 | 224.6 | +0.2 | 401.9 | 399.1 | 12.6 / 13.0 |
+| 600 | 1.50 | 157.8 | 175.1 | +11.0 | 226.8 | 229.1 | +1.0 | 398.3 | 399.1 | 33.6 / 33.3 |
+
+* Throughput predicted within **2.0 %** (stdlib) and **0.8 %** (k6) at *every* point, including saturation; shed fractions within 1 point.
+* The first twin assumed Poisson arrivals for k6 too and **over-predicted p50 by 57 % at ρ = 0.9**; k6's arrivals are evenly spaced (less variance → less queueing). With the arrival process taken from the measurement file the ρ = 0.9 error fell to **≈ 10 %** and the median p50 error to **3.5 %**. *The model has to match the generator's arrival process, not only the server.*
+
+### 4.1 Locust: the generator, not the server, changed
+Server-confirmed 503 counts over the sweep (same nominal mean load): **stdlib 10.4 %, k6 10.8 %, Locust 46.6 %.** Locust's per-user `constant_throughput` pacing leaves virtual users phase-locked, so requests arrive in clusters and a bounded queue overflows. The twin with a clustered-arrival model (0.25 s window) reproduces **43 % shed at 300 rps vs 42.5 % measured**, but cannot fit all rates with one window (the effective clustering window grows with the number of users) — so Locust is **not** a valid twin target until its arrivals are de-synchronised.
+
+![Generator burstiness](images/F18_generator_burstiness.png)
+
+`loadgen/locustfile.py` now randomises each user's phase and draws exponential waits (Poisson per user); the next workflow 10 run will show whether it now agrees with k6 and stdlib. **Rule of thumb:** before trusting any load-test result, check on the *server side* that the arrival pattern matches what you intended (requests-per-100 ms histogram).
 
 ## 5. Why p50 error is largest at low load
 

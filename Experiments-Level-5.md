@@ -12,7 +12,7 @@ Run it: GitHub **Actions → `05-research-optimization.yml` → Run workflow**, 
 
 **Expected outcome.** adaptive: highest good% over the whole run; static_450 collapses in the dip; static_250 rejects ~half of the healthy-period traffic.
 
-**Primary metrics:** `good_pct`, `rejected_pct`, `p99_ms`
+**Primary metrics:** `good_pct`, `win_good_pct`, `rejected_pct`, `p99_ms`
 
 ## E26 — Gray failure: latency-aware routing when one replica silently degrades (4× slower, still 'healthy')
 
@@ -22,7 +22,7 @@ Run it: GitHub **Actions → `05-research-optimization.yml` → Run workflow**, 
 
 **Expected outcome.** rr loses a large share of requests; lc/p2c/ewma stay >95% good.
 
-**Primary metrics:** `good_pct`, `p99_ms`, `timeout_pct`
+**Primary metrics:** `win_good_pct`, `good_pct`, `p99_ms`, `timeout_pct`
 
 ## E27 — Deadline-aware scheduling: FIFO vs priority vs EDF (earliest-deadline-first) at 1.15× load
 

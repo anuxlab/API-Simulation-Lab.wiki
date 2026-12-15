@@ -9,7 +9,7 @@ All workflows are **manual** (`workflow_dispatch`) except CI (00), which also ru
 | # | File | What it runs | Matrix | Typical wall time* | Commits back |
 |---|---|---|---|---|---|
 | 00 | `00-ci-validate.yml` | 14 unit/statistical tests + smoke run of every simulation experiment (quick, 1 seed) | – | **~10 s** tests+13 exps measured; ~1 min for all 50 | no |
-| 01 | `01-fundamentals.yml` | **E01–E06, X01** fundamentals | 7 | ≤ 75 s at `full` | ✅ |
+| 01 | `01-fundamentals.yml` | **E01–E06, X01, X03** fundamentals (incl. arrival burstiness) | 8 | ≤ 75 s at `full` | ✅ |
 | 02 | `02-overload-queues.yml` | **E07–E12** overload, queues, admission, backpressure | 6 | ≤ 150 s at `full` | ✅ |
 | 03 | `03-distributed-architecture.yml` | **E13–E18, X02** LB, fan-out, shared DB, cache, stampede, pools | 7 | minutes | ✅ |
 | 04 | `04-resilience-chaos.yml` | **E19–E24** failures, timeouts, retry storms, breakers, cascades, recovery | 6 | minutes (E21/E23 heaviest) | ✅ |
@@ -19,12 +19,13 @@ All workflows are **manual** (`workflow_dispatch`) except CI (00), which also ru
 | 08 | `08-security-probe-real.yml` | Defensive probe of the **real mock API**: vulnerable vs secure | 2 | < 2 min | ✅ |
 | 09 | `09-agentic-and-pipelines.yml` | **A01–A05** LLM quotas, loops, fan-out, ETL, bulk fetch | 5 | minutes | ✅ |
 | 10 | `10-hybrid-real-load.yml` | Real load via **stdlib / k6 / Locust** → digital-twin **E34** | 3 | ~(rates × duration) ≈ 3–5 min | ✅ |
-| 11 | `11-scale-benchmark.yml` | **100 k / 1 M / 10 M** logical requests | 3 | 10 M ≈ 1–3 min | ✅ |
-| 12 | `12-full-suite.yml` | **All 49 simulation experiments** in one matrix | 49 | ≈ longest single experiment (+ queueing for runners) | ✅ |
-| 13 | `13-custom-experiments.yml` | **Your choice** of IDs/levels, seeds (e.g. 30), scale | n | varies | ✅ |
+| 11 | `11-scale-benchmark.yml` | **100 k / 1 M / 10 M** logical requests | 3 | **measured:** 10 M = 116 s, 17.8 MB | ✅ |
+| 12 | `12-full-suite.yml` | **All 51 simulation experiments** in one matrix | 51 | **measured:** 49 experiments = 6,847 s ≈ 1.9 runner-hours; critical path E23 ≈ 20 min | ✅ |
+| 13 | `13-custom-experiments.yml` | **Your choice** of IDs/levels, seeds (e.g. 30), scale | n | E21 × 30 seeds = 1,887 s | ✅ |
+| 14 | `14-scaling-economics.yml` | **E37** growth, USL ceilings, cost per good request | 1 | minutes | ✅ |
 | – | `_run-sim.yml` | reusable engine behind 01–07, 09, 12, 13 | – | – | – |
 
-\* Measured on the first GitHub run (Ubuntu 26.04, Azure eastus2): the full 13-experiment CI smoke took ~9 s; at `full` scale E10 took 148 s, E11 82 s, E03 75 s. Estimates for other workflows are projections from the same engine speed and will be replaced by measured values in `results/`.
+\* Measured on GitHub-hosted runners (Ubuntu 26.04, Azure eastus2, Python 3.12). Runner speed for CPU-bound single-thread work ≈ the 1-vCPU development sandbox (1 M requests: 8.8 s vs 8.7 s). Full per-experiment timings: [[Validation-Report-Run-2]].
 
 ### Inputs common to the simulation workflows
 
@@ -96,7 +97,8 @@ python mock_api/server.py --port 8081 --secure 0 &  python security/probe.py --u
 |---|---|
 | Publish job: `remote: Permission denied` | Enable *Read and write permissions* for workflows (see top). |
 | `push rejected` | Two publishes raced — handled by `concurrency: publish-results` and rebase-retry; re-run the publish job. |
-| Workflow 12 is slow to start | 49 jobs vs 20 concurrent runners on the free plan — they queue; it is expected. |
+| Workflow 12 is slow to start | 51 jobs vs 20 concurrent runners on the free plan — they queue; it is expected. |
+| Matrix job marked failed but artifacts/results exist | A `... \| tee dir/file` before `dir` exists (this was workflow 11's Run-2 bug, now fixed): create the directory and use `set -o pipefail`. |
 | E34 shows "skipped" | No measurement file: run workflow 10 first (or `run_sweep.py` locally). |
 | k6/Locust leg shows warnings, stdlib passes | Parsing is defensive; the stdlib generator is the validated baseline. Inspect `sweep_<tool>.console.log` in the artifact. |
 | Hybrid numbers vary run to run | Shared-CPU noise on hosted runners; compare error percentages, not absolute latencies. |

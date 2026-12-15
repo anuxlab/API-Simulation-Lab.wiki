@@ -13,7 +13,7 @@
 | Workflows 01 & 02 | `scale=full` → **10 seeds**, 2× duration; commits `31163fb14936` (01) and `7da9aa075acf` (02) |
 | Result | **13 experiments, 31 / 31 hypothesis checks passed** |
 
-Takeaway for planning: the runner executes the engine **several times faster than a 1-vCPU development sandbox** (whole smoke suite in 9 s), so heavy workflows are cheaper than first estimated.
+~~Takeaway for planning: the runner executes the engine several times faster than a 1-vCPU development sandbox.~~ **Retracted:** the Run-2 scale benchmark showed the runner and the sandbox are equally fast for single-thread CPU-bound work (1 M requests: 8.79 s vs 8.7 s) — see [[Validation-Report-Run-2]] §2.
 
 ## 2. Does the simulator match theory? (E01–E03)
 
