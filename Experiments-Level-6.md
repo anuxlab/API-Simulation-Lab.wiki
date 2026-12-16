@@ -42,7 +42,7 @@ Run it: GitHub **Actions → `06-intelligent-systems.yml` → Run workflow**, or
 
 **Expected outcome.** Throughput within ~12% everywhere; p50 within ~35% below 85% utilisation; larger errors near saturation are expected and are themselves a result.
 
-**Primary metrics:** `p50_ms`, `meas_p50_ms`, `p50_err_pct`, `ok_rps_err_pct`
+**Primary metrics:** `p50_ms`, `meas_p50_ms`, `p50_err_pct`, `ok_rps_err_pct`, `achieved_load_pct`
 
 ## E35 — Multi-region failover: regional outage, spill-over cascades and headroom
 

@@ -1,4 +1,4 @@
-# API Chaos Lab — Wiki
+# API Simulation Lab — Wiki
 
 > **Simulate overload. Break it safely. Learn how to fix it.**
 > A zero-dependency discrete-event simulator plus a hybrid real-load test-bench, designed to run entirely on **free GitHub Actions runners**.
@@ -7,7 +7,7 @@
 
 Modern systems are hammered by automation: cron fleets, ETL pipelines, webhooks, and increasingly **AI agents** that call APIs in tight loops, fan out to dozens of tools and retry aggressively. The failure modes — overload, retry storms, cascading failure, goodput collapse, quota exhaustion, abuse — are well known but hard to *feel* until you have caused one.
 
-API Chaos Lab lets you cause them on purpose, cheaply and reproducibly:
+API Simulation Lab lets you cause them on purpose, cheaply and reproducibly:
 
 | Layer | What it is | Where it runs |
 |---|---|---|
@@ -24,7 +24,7 @@ Every workflow commits its **raw logs, CSVs, plots and a summary back to the rep
 2. **Learn from the industry:** [[Case-Studies]] — 10 publicly documented incidents (AWS, Cloudflare, Google, GitHub, Slack, OpenAI, Stripe) with their fixes and the lab experiment that reproduces each mechanism
 3. **Apply it:** [[Design-Patterns]] — tested code for 12 overload-safety patterns + an HTTP/API contract checklist · [[Production-Playbook]]
 4. **Scale it:** [[Scaling-Economics-and-Research-Problems]] — growth ceilings (USL), bandwidth cost, 12 open research problems
-5. **Trust it:** [[Validation-Report-Run-1]] · [[Validation-Report-Run-2]] · [[Results-Full-Scale]] (every experiment, auto-generated)
+5. **Trust it:** [[Validation-Report-Run-1]] · [[Validation-Report-Run-2]] · [[Validation-Report-Run-3]] · [[Results-Full-Scale]] (every experiment, auto-generated)
 6. **Understand it:** [[Goals-and-Objectives]] · [[Architecture]] · [[Experiment-Design-Methodology]] · [[Assumptions-and-Limitations]] · [[Workflows-and-Commands]]
 7. **Findings:** [[Findings-Level-1-2]] · [[Findings-Level-3-4]] · [[Findings-Level-5-6]] · [[Findings-Security-and-Abuse]] · [[Findings-Agentic-and-Pipelines]] · [[Hybrid-Real-Load-and-Digital-Twin]] · [[Innovative-Learnings]]
 
@@ -36,8 +36,8 @@ Every workflow commits its **raw logs, CSVs, plots and a summary back to the rep
 * **Retries without a budget + breaker never recover: 30 of 30 seeds** for four retry policies, including exponential backoff with full jitter (E21). Budget + breaker: **0.5 ± 0.24 s**.
 * A queue's cliff is **queue size ÷ service rate ≥ client timeout** (Little's law): q=200 → 76 % good, q=1000 → **0.7 %** (E09).
 * **Failover without headroom** takes healthy regions from **100 % → 24 % good** inside the outage window (E35).
-* **Same server, same mean load, three load generators → 10 %, 11 % and 47 % shed** (stdlib, k6, Locust): arrival *burstiness* decides shedding (X03 reproduces it).
+* **Same server, same mean load, three load generators → 10 %, 11 % and 47 % shed** (stdlib, k6, original Locust): arrival *burstiness* decides shedding (X03 reproduces it: 43 %). Fixing Locust exposed a second effect — single-process **under-delivery** (89 % at 600 rps).
 * **Every architecture has a growth ceiling** (USL): shared-state collapses at 32× growth; at 20 KB payloads **egress is 12× the compute bill** (E37).
-* The simulator matches M/M/c theory to **0.2–1.5 %**, predicted a real server's throughput within **0.8–2.0 %**, and simulates **10 M requests in 116 s at 18 MB**.
+* The simulator matches M/M/c theory to **0.2–1.5 %**, predicts a real server's throughput within **0.9–1.7 %** with **all three** load generators (stdlib, k6, Locust), is **bit-identical across independent GitHub runs (99.8 % of 1,111 metric means)**, and simulates **10 M requests in 116–120 s at 18 MB**.
 
 See [[Innovative-Learnings]] and [[Case-Studies]] for the rest.

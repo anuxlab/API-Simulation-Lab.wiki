@@ -54,6 +54,21 @@
 
 For 1,000 simultaneous requests with 200 workers the finish time is **0.20 s, twice the naive N·S/c = 0.10 s**. When you size capacity for batch arrivals (nightly jobs, cache warm-ups, "everyone retries at :00"), add a straggler factor that grows with parallelism.
 
+
+### F1.5 Equal mean rate, very different shedding: the *shape* of arrivals (X03) **[GH, 10 seeds]**
+A bounded-queue server (8 workers × 20 ms, queue 64; capacity 400 rps) offered **300 rps** in six ways:
+
+| arrival pattern | shed % |
+|---|---|
+| evenly spaced (k6 `constant-arrival-rate`) | **0.0** |
+| Poisson | **0.0** |
+| phase-locked users, spread over 1.0 s | 0.0 |
+| phase-locked, 0.5 s window | 11.5 ± 0.9 |
+| phase-locked, **0.25 s** window | **43.2 ± 0.4** |
+| phase-locked, 0.1 s window | **62.7** |
+
+The real Locust test (before de-synchronisation) shed **42.5 %** at the same 300 rps. Capacity models that assume Poisson miss this entirely: a queue sized for smooth traffic fails under batch arrivals (cron fleets, "everyone at :00", synchronised client retries — compare S06).
+
 ---
 
 ## Level 2 — Overload and queue management
@@ -119,9 +134,9 @@ Sustained 1.3× overload, client timeout 2 s:
 | FIFO | 0.8 | 0.8 | 0.8 | 983 ms |
 | **LIFO** | **66.6** | 66.7 | 66.8 | 102 ms |
 | priority | **100.0** | 7.9 | **0.0** | 95 ms |
-| FIFO + 200 ms queue timeout † | **66.2** | 66.2 | 66.6 | 290 ms |
+| **FIFO + 200 ms queue timeout** | **66.7** | 66.7 | 66.8 | 289 ms |
 
-† Variant added after the first-run audit (replacing a degenerate SJF variant); measured in a 3-seed post-audit development run (shed 33.5 %), to be superseded by the next workflow 02 run.
+*(GitHub workflow 02 re-run, 10 seeds. The queue-timeout variant replaced a degenerate SJF variant found in the first audit; it sheds 33.2 % and delivers the same ≈ ⅔ to every class as LIFO, without any notion of priority.)*
 
 FIFO under overload serves the *oldest* requests — exactly those whose clients already gave up. **LIFO is implicit load shedding**: it serves fresh requests and lets stale ones rot. Priority protects what you declare important at the price of total starvation of the rest.
 

@@ -41,47 +41,68 @@ For each measured rate the simulator runs the same system (8 workers, Exp(20 ms)
 
 Acceptance (encoded as checks): median |p50 error| ≤ 35 % below 85 % utilisation; throughput error ≤ 12 % everywhere.
 
-## 4. Measured on GitHub runners (workflow 10)
+## 4. Measured on GitHub runners (workflow 10, second run)
 
-Sweep 20 → 600 rps, 20 s per step, 8 workers × Exp(20 ms), queue 64 (capacity ≈ 400 rps). The twin is calibrated **only** at the lowest load.
+Sweep 20 → 600 rps, 20 s per step, 8 workers × Exp(20 ms), queue 64 (capacity ≈ 400 rps). The twin is calibrated **only** at the lowest load, and fed the load the server *actually received* (`sent = ok_rps ÷ (1 − err%)`).
 
 ![Digital twin vs real](images/F17_digital_twin.png)
 
-**stdlib generator (Poisson arrivals) vs twin**
+**stdlib generator (Poisson arrivals)**
 
-| offered rps | util | measured p50 | twin p50 | err % | measured p95 | twin p95 | err % | measured ok rps | twin ok rps | shed meas / twin % |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 20 | 0.05 | 15.4 | 15.4 | -0.4 | 63.7 | 62.7 | -1.5 | 20.6 | 20.1 | 0.0 / 0.0 |
-| 100 | 0.25 | 14.1 | 15.4 | +8.5 | 62.1 | 61.5 | -1.0 | 99.4 | 100.6 | 0.0 / 0.0 |
-| 200 | 0.50 | 15.0 | 15.7 | +4.7 | 60.5 | 62.4 | +3.2 | 199.3 | 200.3 | 0.0 / 0.0 |
-| 300 | 0.75 | 16.5 | 19.4 | +17.7 | 63.6 | 67.7 | +6.4 | 298.8 | 299.7 | 0.0 / 0.0 |
-| 360 | 0.90 | 27.2 | 32.6 | +20.0 | 82.0 | 101.7 | +24.1 | 357.6 | 360.0 | 0.0 / 0.0 |
-| 400 | 1.00 | 95.4 | 97.7 | +2.4 | 179.1 | 189.7 | +5.9 | 395.8 | 393.2 | 0.8 / 1.6 |
-| 460 | 1.15 | 158.2 | 163.4 | +3.3 | 224.7 | 219.4 | -2.4 | 403.9 | 399.0 | 12.1 / 13.0 |
-| 600 | 1.50 | 171.8 | 173.3 | +0.9 | 228.6 | 227.3 | -0.6 | 404.4 | 399.1 | 32.5 / 33.4 |
+| offered rps | delivered % | util | measured p50 | twin p50 | err % | measured p95 | twin p95 | err % | measured ok rps | twin ok rps | shed meas / twin % |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20 | 103 | 0.05 | 13.4 | 13.9 | +3.9 | 61.4 | 61.4 | +0.1 | 20.6 | 20.7 | 0.0 / 0.0 |
+| 100 | 99 | 0.25 | 15.0 | 13.8 | -7.9 | 62.5 | 59.9 | -4.0 | 99.4 | 100.1 | 0.0 / 0.0 |
+| 200 | 100 | 0.50 | 14.5 | 14.2 | -2.2 | 64.0 | 60.9 | -4.8 | 199.3 | 199.7 | 0.0 / 0.0 |
+| 300 | 100 | 0.75 | 18.9 | 17.7 | -6.1 | 70.8 | 66.2 | -6.6 | 298.8 | 298.5 | 0.0 / 0.0 |
+| 360 | 99 | 0.89 | 26.9 | 29.8 | +10.6 | 84.3 | 97.1 | +15.2 | 357.6 | 357.6 | 0.0 / 0.0 |
+| 400 | 100 | 1.00 | 85.0 | 94.3 | +11.1 | 184.0 | 187.5 | +1.9 | 395.8 | 392.8 | 0.9 / 1.5 |
+| 460 | 100 | 1.15 | 165.2 | 161.9 | -2.0 | 224.1 | 218.7 | -2.4 | 397.9 | 399.0 | 13.5 / 13.0 |
+| 600 | 100 | 1.50 | 171.6 | 171.8 | +0.1 | 226.8 | 226.7 | -0.0 | 405.9 | 399.1 | 32.2 / 33.2 |
 
-**k6 `constant-arrival-rate` (evenly spaced arrivals) vs arrival-aware twin**
+**k6 `constant-arrival-rate` (evenly spaced arrivals)**
 
-| offered rps | util | measured p50 | twin p50 | err % | measured p95 | twin p95 | err % | measured ok rps | twin ok rps | shed meas / twin % |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 20 | 0.05 | 14.7 | 14.4 | -1.7 | 60.4 | 62.0 | +2.6 | 20.1 | 20.0 | 0.0 / 0.0 |
-| 100 | 0.25 | 13.9 | 14.4 | +3.9 | 60.1 | 60.5 | +0.8 | 100.0 | 100.0 | 0.0 / 0.0 |
-| 200 | 0.50 | 14.0 | 14.5 | +3.5 | 61.0 | 61.3 | +0.5 | 200.1 | 199.9 | 0.0 / 0.0 |
-| 300 | 0.75 | 15.4 | 15.7 | +2.1 | 62.4 | 62.0 | -0.7 | 300.1 | 299.9 | 0.0 / 0.0 |
-| 360 | 0.90 | 20.2 | 22.3 | +10.3 | 67.3 | 73.1 | +8.6 | 360.1 | 359.9 | 0.0 / 0.0 |
-| 400 | 1.00 | 106.3 | 96.8 | -8.9 | 193.8 | 186.7 | -3.7 | 396.4 | 396.3 | 0.9 / 0.7 |
-| 460 | 1.15 | 164.2 | 169.0 | +2.9 | 224.1 | 224.6 | +0.2 | 401.9 | 399.1 | 12.6 / 13.0 |
-| 600 | 1.50 | 157.8 | 175.1 | +11.0 | 226.8 | 229.1 | +1.0 | 398.3 | 399.1 | 33.6 / 33.3 |
+| offered rps | delivered % | util | measured p50 | twin p50 | err % | measured p95 | twin p95 | err % | measured ok rps | twin ok rps | shed meas / twin % |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20 | 100 | 0.05 | 15.0 | 14.4 | -4.4 | 55.2 | 61.7 | +11.6 | 20.1 | 20.0 | 0.0 / 0.0 |
+| 100 | 100 | 0.25 | 14.5 | 14.3 | -1.3 | 56.8 | 60.5 | +6.4 | 100.0 | 100.0 | 0.0 / 0.0 |
+| 200 | 100 | 0.50 | 14.2 | 14.4 | +1.6 | 59.8 | 61.2 | +2.4 | 200.0 | 199.9 | 0.0 / 0.0 |
+| 300 | 100 | 0.75 | 14.7 | 15.5 | +5.3 | 59.7 | 61.9 | +3.6 | 300.1 | 299.9 | 0.0 / 0.0 |
+| 360 | 100 | 0.90 | 22.9 | 22.2 | -2.9 | 74.7 | 73.0 | -2.2 | 360.1 | 359.9 | 0.0 / 0.0 |
+| 400 | 100 | 1.00 | 62.6 | 97.1 | +55.2 | 155.6 | 186.6 | +19.9 | 399.9 | 396.3 | 0.0 / 0.7 |
+| 460 | 100 | 1.15 | 165.1 | 169.0 | +2.3 | 224.7 | 224.5 | -0.1 | 400.2 | 399.1 | 13.0 / 13.0 |
+| 600 | 100 | 1.50 | 157.6 | 175.1 | +11.1 | 225.4 | 228.1 | +1.2 | 400.2 | 399.1 | 33.3 / 33.3 |
 
-* Throughput predicted within **2.0 %** (stdlib) and **0.8 %** (k6) at *every* point, including saturation; shed fractions within 1 point.
-* The first twin assumed Poisson arrivals for k6 too and **over-predicted p50 by 57 % at ρ = 0.9**; k6's arrivals are evenly spaced (less variance → less queueing). With the arrival process taken from the measurement file the ρ = 0.9 error fell to **≈ 10 %** and the median p50 error to **3.5 %**. *The model has to match the generator's arrival process, not only the server.*
+**Locust, de-synchronised (random phase, exponential waits)**
 
-### 4.1 Locust: the generator, not the server, changed
-Server-confirmed 503 counts over the sweep (same nominal mean load): **stdlib 10.4 %, k6 10.8 %, Locust 46.6 %.** Locust's per-user `constant_throughput` pacing leaves virtual users phase-locked, so requests arrive in clusters and a bounded queue overflows. The twin with a clustered-arrival model (0.25 s window) reproduces **43 % shed at 300 rps vs 42.5 % measured**, but cannot fit all rates with one window (the effective clustering window grows with the number of users) — so Locust is **not** a valid twin target until its arrivals are de-synchronised.
+| offered rps | delivered % | util | measured p50 | twin p50 | err % | measured p95 | twin p95 | err % | measured ok rps | twin ok rps | shed meas / twin % |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20 | 94 | 0.05 | 16.0 | 15.8 | -1.5 | 63.0 | 63.6 | +1.0 | 18.9 | 19.0 | 0.0 / 0.0 |
+| 100 | 100 | 0.25 | 16.0 | 15.8 | -1.2 | 66.0 | 61.9 | -6.2 | 100.5 | 101.0 | 0.0 / 0.0 |
+| 200 | 97 | 0.49 | 17.0 | 16.1 | -5.1 | 68.0 | 62.6 | -7.9 | 194.6 | 195.3 | 0.0 / 0.0 |
+| 300 | 98 | 0.74 | 21.0 | 19.5 | -7.1 | 87.0 | 67.6 | -22.3 | 295.3 | 295.0 | 0.0 / 0.0 |
+| 360 | 97 | 0.87 | 26.0 | 28.0 | +7.7 | 110.0 | 88.7 | -19.4 | 346.4 | 348.2 | 0.6 / 0.0 |
+| 400 | 96 | 0.96 | 44.0 | 61.0 | +38.7 | 140.0 | 162.0 | +15.7 | 380.6 | 383.3 | 1.0 / 0.3 |
+| 460 | 89 | 1.02 | 130.0 | 125.7 | -3.3 | 210.0 | 200.1 | -4.7 | 394.1 | 396.2 | 3.8 / 3.1 |
+| 600 | 89 | 1.33 | 160.0 | 171.8 | +7.4 | 230.0 | 226.0 | -1.7 | 395.5 | 399.1 | 25.7 / 24.9 |
 
+| tool | throughput error (max) | shed-rate error (max) | median p50 error (<85 % util) |
+|---|---|---|---|
+| stdlib | 1.7 % | 1.0 pt | 6.1 % |
+| k6 | 0.9 % | 0.7 pt | 4.4 % |
+| Locust (fixed) | 0.9 % | 0.8 pt | 5.1 % |
+
+**All three load generators validate the twin.** Remaining outliers sit at ρ ≈ 1.0 (e.g. k6 at 400 rps: measured p50 62.6 ms vs twin 97 ms) where any queueing model is hypersensitive. Two modelling lessons came out of this data:
+1. **Match the generator's arrival process.** k6's evenly spaced arrivals queue less than Poisson; with the right arrival model the k6 p50 error at ρ = 0.9 fell from +57 % to ≈ +10 %.
+2. **Calibrate to the load that was delivered, not requested.**
+
+### 4.1 Locust: two separate effects
 ![Generator burstiness](images/F18_generator_burstiness.png)
 
-`loadgen/locustfile.py` now randomises each user's phase and draws exponential waits (Poisson per user); the next workflow 10 run will show whether it now agrees with k6 and stdlib. **Rule of thumb:** before trusting any load-test result, check on the *server side* that the arrival pattern matches what you intended (requests-per-100 ms histogram).
+* **Phase-locking (fixed).** Original `constant_throughput` users shed **42.5 %** at 300 rps while stdlib and k6 shed 0 %; server counters over the sweep: stdlib 10.4 %, k6 10.8 %, Locust **46.6 %**. The simulator reproduces this: users phase-locked within a 0.25 s window shed **43.25 %** at 300 rps (X03, GitHub). After randomising phases and using exponential waits Locust sheds **0 %** at 300 rps.
+* **Under-delivery (open).** A single Locust process delivers only **89 %** of the nominal 460–600 rps on a shared runner. The twin corrects for it; the real fix is more generator capacity (`--processes`).
+
+**Rule of thumb:** before trusting any load-test result, verify *on the server side* that the arrival pattern **and** the delivered rate match what you intended.
 
 ## 5. Why p50 error is largest at low load
 

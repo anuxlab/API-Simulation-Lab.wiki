@@ -115,9 +115,10 @@ flowchart LR
 
 ![Digital twin](images/F17_digital_twin.png)
 ![Generator burstiness](images/F18_generator_burstiness.png)
-**Same server, same mean load, three generators.** k6 and a Poisson generator agree; Locust's phase-locked users shed 46 % (server-confirmed) — reproduced by the simulator (X03: 43 % at a 0.25 s clustering window).
+**Same server, same mean load, different generators.** k6 and a Poisson generator agree; Locust's phase-locked users shed 46 % (server-confirmed); the simulator reproduces it (X03: 43 % at a 0.25 s clustering window); after de-synchronisation Locust agrees again, but a single process under-delivers load at ≥ 460 rps (middle panel). With the right arrival model and the *delivered* load, the digital twin validates for all three tools.
 
 ![Scale benchmark](images/F19_scale_benchmark.png)
+*Two independent GitHub runs: 10 M requests in 116–120 s; 1 M varies 6–9 s with runner hardware; memory flat at 18 MB.*
 
 ## 9. Growth economics
 

@@ -51,4 +51,7 @@ Step caps/token budgets bound runaway agents but kill legitimate long tasks (−
 * **A model can hide the phenomenon you study:** an exponential backend makes cache stampedes self-limit (X02); a 500-deep queue turns a pool-sizing study into a bufferbloat study (E18).
 * **Accounting points matter:** counting admitted vs completed attempts changed a security result 4× (S01); 1-second bins cannot see a sub-second burst (S06).
 * **Honest negatives are results:** tabular RL lost to heuristics (E32, E33); Holt extrapolation lost to *naive* at long horizons (E31).
+* **Verify the load you actually delivered:** Locust (fixed) sent only 89 % of the nominal 460–600 rps; a test reports what you intended only if the server confirms it (Run 3).
+* **Logging must never change results:** recording traces shared an RNG stream with latency sampling and moved a knee by 0.2 rps until fixed — now regression-tested (Run 3).
+* **Reproducibility is checkable:** 1,109 of 1,111 metric means were bit-identical across independent GitHub runs two days apart.
 * **Theory is a unit test:** M/M/c, Little's law, λT/(μ−λ) drain time and 1−pᵏ retry success all matched within 0.2–3 %.

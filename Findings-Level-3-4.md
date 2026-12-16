@@ -1,4 +1,4 @@
-# Findings — Levels 3 & 4 (Distributed Architecture, Resilience & Chaos)
+# Findings — Levels 3 & 4 (Distributed Architecture, Resilience & Failure Simulation)
 
 > **Provenance.** Tables marked **[GH]** are the authoritative **GitHub-runner, `full` scale, 10-seed** results (workflow 12; E21 also with 30 seeds from workflow 13). Unmarked tables come from an earlier development run (3 seeds); their *orderings and mechanisms* were reproduced on GitHub, but absolute whole-run percentages shift with run length — see [[Results-Full-Scale]] and [[Validation-Report-Run-2]] for every experiment's authoritative table.
 
@@ -83,7 +83,7 @@ Throughput rises while workers hide I/O wait, peaks near 64, then **falls 19 %**
 
 ---
 
-## Level 4 — Resilience & chaos
+## Level 4 — Resilience & failure simulation
 
 ### F4.1 Retries work exactly as the maths says — when the server is not overloaded (E19)
 

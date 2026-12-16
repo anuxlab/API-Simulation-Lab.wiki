@@ -31,9 +31,11 @@ Replicas are provisioned linearly from the *nominal* capacity (target ρ = 0.7) 
 
 | design | σ, κ | ×16 good % | ×32 good % | USL efficiency at ×32 | compute $/M good @×32 |
 |---|---|---|---|---|---|
-| shared state (global locks / strongly consistent store) | 0.03, 0.0008 | **79** | **1.9** | **32 %** | **$7.34** |
-| sharded state | 0.02, 0.00005 | 100 | 79 | 56 % | – |
-| shared-nothing + cache | 0.01, 0 | 100 | **99.9** | 74 % | **$0.14** |
+| shared state (global locks / strongly consistent store) | 0.03, 0.0008 | **79.2** | **1.0** | **32 %** | **$13.77** |
+| sharded state | 0.02, 0.00005 | 99.9 | 78.6 | 56 % | $0.174 |
+| shared-nothing + cache | 0.01, 0 | 100 | **99.9** | 74 % | **$0.137** |
+
+*(GitHub runner, `full` scale, 10 seeds, 6/6 checks; workflow 14.)*
 
 The autoscaler did exactly what it was told — and the system still collapsed, because **the nominal capacity model was wrong at scale**. Shared-state hit its ceiling near 16× while the dashboard showed "37 healthy replicas, ρ = 0.7 by plan".
 
@@ -48,7 +50,7 @@ Cost per million *good* requests for the sharded design at 4× growth (5 replica
 | **20 KB** | $0.15 | **$1.84** | **$1.99** (egress = 12.5× compute) |
 | 200 KB | $0.15 | $18.4 | **$18.6** |
 
-Cutting the payload 10× (field selection, compression, delta/conditional responses, CDN) reduced the bill **6×**; adding servers would not have changed it. And when goodput collapses the unit cost explodes: shared-state at 32× costs **$52.8 per million good requests**, 26× the healthy design.
+Cutting the payload 10× (field selection, compression, delta/conditional responses, CDN) reduced the bill **6×**; adding servers would not have changed it. And when goodput collapses the unit cost explodes: shared-state at 32× costs **$98.8 per million good requests** (compute $13.77 + egress), **≈ 50× the healthy design's $1.98**.
 
 ### 2.3 Provisioning delay makes scaling "late"; prediction pays ~10 %
 E29: reactive and predictive autoscalers deliver ≥ 94 % goodput for ≈ 50 % of peak provisioning cost; the predictive one costs +10 % and cuts p99 by a quarter. E31: trend extrapolation is *worse than naive* beyond short horizons — use **seasonal** predictors matched to the provisioning delay.
@@ -119,7 +121,7 @@ Each problem lists *why it is hard*, *what the lab already provides*, and *a mea
 **Problem.** Naive failover without headroom turns a regional failure into a global one (E35: healthy regions 100 % → 24 %). Headroom costs money. **Open:** the cheapest headroom/shedding policy for a given availability target as a function of region count, correlated-failure probability and traffic criticality mix.
 
 ### R10. Automation safety: guard-rails for self-healing systems
-**Problem.** Many large incidents were *caused or prolonged by automation* (DNS plan enactors, failover orchestrators, config distributors — [[Case-Studies]] #3, #8, #9). **Open:** formal verification and *runtime guards* (version-guarded writes, blast-radius limits, rate-limited destructive actions) that are cheap enough to be universal; automated **chaos experiments** (Basiri et al., ICSE-SEIP 2019) integrated with CI.
+**Problem.** Many large incidents were *caused or prolonged by automation* (DNS plan enactors, failover orchestrators, config distributors — [[Case-Studies]] #3, #8, #9). **Open:** formal verification and *runtime guards* (version-guarded writes, blast-radius limits, rate-limited destructive actions) that are cheap enough to be universal; automated **failure-injection experiments** (Basiri et al., ICSE-SEIP 2019) integrated with CI.
 
 ### R11. Continuous digital twins
 **Problem.** E34 shows a twin calibrated at low load predicts throughput within ≈ 2 % and latency within ≈ 10 % *when the arrival process is modelled correctly*; it failed for Locust because the generator itself changed the load. **Open:** online calibration, drift detection, uncertainty quantification, and using the twin to **pre-validate policy changes** (retry budgets, limits) before rollout.

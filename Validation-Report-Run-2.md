@@ -1,5 +1,7 @@
 # Validation Report — Run 2 (workflows 04, 05, 08, 09, 10, 11, 12, 13 on GitHub)
 
+> **Update:** the Locust and workflow 11 items below were re-tested in [[Validation-Report-Run-3]] — the Locust fix worked (0 % shed at 300 rps), a second effect (single-process under-delivery) was found and corrected in the twin, and the workflow 11 `tee` fix is verified.
+
 *Evidence base:* the second batch of artifacts and logs from the repository's Actions runs: all result artifacts (E19–E28 from workflows 04/05, A01–A05 from 09, the 49-experiment **full suite** from workflow 12, the **30-seed E21** from workflow 13), the real-load measurements (workflow 10), security probes (08), scale benchmarks (11) and the failed run log of workflow 11. Run 1 is in [[Validation-Report-Run-1]].
 
 ## 1. Scorecard

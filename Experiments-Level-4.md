@@ -1,8 +1,8 @@
-# Level 4 — Resilience & chaos
+# Level 4 — Resilience & failure simulation
 
 Failures, timeouts, retry storms, circuit breakers, cascades, recovery.
 
-Run it: GitHub **Actions → `04-resilience-chaos.yml` → Run workflow**, or locally `PYTHONPATH=src python -m apisim run L4 --scale quick`.
+Run it: GitHub **Actions → `04-resilience-failure-simulation.yml` → Run workflow**, or locally `PYTHONPATH=src python -m apisim run L4 --scale quick`.
 
 ## E19 — Random server failures: success rate with and without client retries
 
